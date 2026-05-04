@@ -1,0 +1,13 @@
+# 1. Point to your quantized model
+FROM ./mistral_nemo_resident_q4_v2.gguf
+
+# 2. Set the context window (Critical for pathology reports)
+PARAMETER num_ctx 8192
+
+# 3. Set the "Stop" tokens so it doesn't ramble
+# (These are standard for Mistral/Llama models)
+PARAMETER stop "</s>"
+PARAMETER stop "### Instruction:"
+PARAMETER stop "### User:"
+
+#ollama create nemo-resident-v2 -f Modelfile

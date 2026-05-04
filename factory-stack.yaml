@@ -1,0 +1,98 @@
+# --- PART 1: The Brain (RTX 5060 Ti on HP Z440) ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama-brain
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      role: brain
+  template:
+    metadata:
+      labels:
+        role: brain
+    spec:
+      nodeSelector:
+        machine: z440       # Forces this pod to run on the HP Z440
+      containers:
+      - name: ollama
+        image: ollama/ollama:latest
+        env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: "<ENTER_YOUR_BRAIN_GPU_UUID_HERE>" 
+        - name: CUDA_VISIBLE_DEVICES
+          value: "<ENTER_YOUR_BRAIN_GPU_UUID_HERE>"
+        resources:
+          limits:
+            nvidia.com/gpu: 1
+        volumeMounts:
+        - mountPath: /root/.ollama
+          name: brain-storage
+      volumes:
+      - name: brain-storage
+        hostPath:
+          path: /mnt/data/ollama-brain
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: brain-service
+spec:
+  selector:
+    role: brain
+  ports:
+    - protocol: TCP
+      port: 80           # We expose port 80 for easier access
+      targetPort: 11434  # Ollama's internal port
+  type: LoadBalancer     # MetalLB will assign an IP here
+
+# --- PART 2: The Worker (RTX 4060 on Laptop) ---
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      role: worker
+  template:
+    metadata:
+      labels:
+        role: worker
+    spec:
+      nodeSelector:
+        machine: laptop     # Forces this pod to run on the Laptop
+      containers:
+      - name: ollama
+        image: ollama/ollama:latest
+        env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: "GPU-896589e0-ff83-fecf-31f2-e32c636a5ea2" # YOUR 4060
+        - name: CUDA_VISIBLE_DEVICES
+          value: "GPU-896589e0-ff83-fecf-31f2-e32c636a5ea2"
+        resources:
+          limits:
+            nvidia.com/gpu: 1
+        volumeMounts:
+        - mountPath: /root/.ollama
+          name: worker-storage
+      volumes:
+      - name: worker-storage
+        hostPath:
+          path: /mnt/data/ollama-worker
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker-service
+spec:
+  selector:
+    role: worker
+  ports:
+    - protocol: TCP
+      port: 80           # Expose port 80
+      targetPort: 11434  # Ollama's internal port
+  type: LoadBalancer     # MetalLB will assign a DIFFERENT IP here

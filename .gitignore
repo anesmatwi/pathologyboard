@@ -1,0 +1,16 @@
+# Datasets and Documents
+pathology_pdfs_fixed_names/
+dataset_v4_minicpm/
+*.jsonl
+*.json
+!factory-stack.yaml # Keep your config files
+
+# Models
+*.gguf
+mistral_nemo_resident_v2_final/
+mistral_nemo_full_v2/
+
+# Temp and Swap
+temp_conversion/
+/swapfile
+__pycache__/
